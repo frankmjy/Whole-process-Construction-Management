@@ -1,0 +1,51 @@
+cart_service/FeishuCertBot.spec
+# Build outputs
+/dist/
+/build/
+/build_output/
+/node_modules/
+.chrome_data/
+build/
+dist/
+output/
+*.spec
+# Environment and caches
+/.env
+.env
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# IDE and test tooling
+/.idea/
+/.vscode/
+/.pytest_cache/
+/.pytest_tmp/
+/.dev_instances/
+
+# Runtime state
+/.runtime/
+/runtime_state/
+/daily_scheduler_state.json
+/scheduler_first_launch_done.flag
+/build_meta.json
+/build_version_state.json
+
+# Temporary runtime and test artifacts
+/.tmp_runtime/
+/.tmp_runtime_tests/
+/.tmp_day_metric_sources/
+/.tmp_*/
+/.tmp_*.py
+
+# Logs and transient files
+*.log
+*.tmp
+*.bak
+*.tmp_keep
+*.example
+!cart_service/.env.example
+
+/cart_service/FeishuCertBot.spec

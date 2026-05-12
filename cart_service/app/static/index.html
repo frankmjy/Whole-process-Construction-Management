@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>施工安全自动化控制台</title>
+  <style>
+    :root {
+      --ink: #142019;
+      --ink-soft: #30453a;
+      --muted: #64736a;
+      --paper: #f7f3e8;
+      --paper-2: #eef6ee;
+      --panel: rgba(255, 255, 255, 0.78);
+      --panel-solid: #fffdf8;
+      --line: rgba(20, 32, 25, 0.13);
+      --line-strong: rgba(20, 32, 25, 0.22);
+      --brand: #0f766e;
+      --brand-2: #1f9d8a;
+      --soil: #9a6b22;
+      --amber: #b7791f;
+      --red: #b42318;
+      --green: #15803d;
+      --blue: #1d4ed8;
+      --violet: #6d28d9;
+      --shadow: 0 28px 70px rgba(20, 32, 25, 0.14);
+      --shadow-soft: 0 16px 35px rgba(20, 32, 25, 0.10);
+      --radius-xl: 30px;
+      --radius: 20px;
+      --radius-sm: 14px;
+      --mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+      --sans: "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--sans);
+      background:
+        linear-gradient(rgba(255,255,255,0.28) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.28) 1px, transparent 1px),
+        radial-gradient(circle at top left, rgba(15, 118, 110, 0.22), transparent 33rem),
+        radial-gradient(circle at 78% 0%, rgba(154, 107, 34, 0.18), transparent 28rem),
+        linear-gradient(135deg, #f6f1e3 0%, #edf7ef 52%, #faf8ee 100%);
+      background-size: 44px 44px, 44px 44px, auto, auto, auto;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 286px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      padding: 24px 18px;
+      border-right: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(20px);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 4px 4px 26px;
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 18px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.18), transparent),
+        linear-gradient(135deg, #0f766e, #9a6b22);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      box-shadow: 0 18px 35px rgba(15, 118, 110, 0.26);
+    }
+
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+
+    .nav { display: grid; gap: 8px; }
+
+    .nav button {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      padding: 0 14px;
+      transition: 180ms ease;
+      font-weight: 700;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.13), rgba(154, 107, 34, 0.08));
+      border-color: rgba(15, 118, 110, 0.2);
+      color: var(--brand);
+      box-shadow: 0 10px 24px rgba(15, 118, 110, 0.08);
+    }
+
+    .side-card {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.66);
+    }
+
+    .side-card .label { color: var(--muted); font-size: 12px; }
+    .side-card .value { margin-top: 8px; font-family: var(--mono); font-size: 12px; word-break: break-all; line-height: 1.55; }
+
+    .main {
+      padding: 26px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    .topbar h2 { margin: 0; font-size: clamp(26px, 3vw, 42px); letter-spacing: -0.055em; line-height: 1.05; }
+    .topbar p { margin: 10px 0 0; color: var(--muted); line-height: 1.6; }
+
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.75);
+      padding: 9px 13px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--green); box-shadow: 0 0 0 5px rgba(21,128,61,0.12); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 0 5px rgba(183,121,31,0.15); }
+    .dot.bad { background: var(--red); box-shadow: 0 0 0 5px rgba(180,35,24,0.12); }
+
+    .view { display: none; animation: rise 240ms ease; }
+    .view.active { display: block; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid { display: grid; gap: 16px; }
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .two { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(15, 118, 110, 0.22);
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(115deg, rgba(15, 118, 110, 0.96), rgba(25, 91, 78, 0.92) 52%, rgba(154, 107, 34, 0.84)),
+        linear-gradient(90deg, transparent, rgba(255,255,255,0.18));
+      color: white;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: -40% -10% auto auto;
+      width: 420px;
+      height: 420px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.18), transparent 62%);
+      pointer-events: none;
+    }
+
+    .hero-content { position: relative; z-index: 1; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; align-items: end; }
+    .hero h3 { margin: 0; font-size: clamp(28px, 4vw, 48px); letter-spacing: -0.06em; line-height: 1.02; }
+    .hero p { margin: 14px 0 0; color: rgba(255,255,255,0.82); max-width: 720px; line-height: 1.7; }
+    .hero-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .hero-kpi { border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.12); border-radius: 18px; padding: 13px; backdrop-filter: blur(10px); }
+    .hero-kpi .num { font-size: 26px; font-weight: 900; letter-spacing: -0.05em; }
+    .hero-kpi .txt { margin-top: 4px; color: rgba(255,255,255,0.74); font-size: 12px; }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow-soft);
+      padding: 20px;
+      backdrop-filter: blur(16px);
+    }
+
+    .card.tight { padding: 16px; }
+    .card h3 { margin: 0 0 12px; font-size: 17px; letter-spacing: -0.02em; }
+    .card p { color: var(--muted); line-height: 1.65; }
+
+    .metric { position: relative; overflow: hidden; min-height: 126px; }
+    .metric::after { content: ""; position: absolute; right: -24px; top: -30px; width: 105px; height: 105px; border-radius: 50%; background: rgba(15,118,110,0.09); }
+    .metric .label { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .metric .value { margin-top: 10px; font-size: 36px; font-weight: 900; letter-spacing: -0.06em; }
+    .metric .hint { margin-top: 8px; color: var(--muted); font-size: 12px; }
+
+    .form-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+    .field { display: grid; gap: 8px; }
+    label { color: var(--muted); font-size: 13px; font-weight: 700; }
+
+    input, textarea {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(255,255,255,0.88);
+      color: var(--ink);
+      padding: 12px 13px;
+      outline: none;
+      transition: 180ms ease;
+    }
+
+    input:focus, textarea:focus { border-color: rgba(15,118,110,0.58); box-shadow: 0 0 0 4px rgba(15,118,110,0.1); }
+
+    .btn {
+      border: 0;
+      border-radius: 15px;
+      min-height: 46px;
+      padding: 0 18px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 180ms ease;
+      box-shadow: 0 14px 28px rgba(15, 118, 110, 0.22);
+    }
+
+    .btn:hover { transform: translateY(-1px); filter: brightness(0.98); }
+    .btn.secondary { background: rgba(20,32,25,0.08); color: var(--ink); box-shadow: none; }
+    .btn.secondary:hover { background: rgba(20,32,25,0.13); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .table-wrap { overflow: auto; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,255,255,0.54); }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { padding: 13px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-size: 12px; font-weight: 900; background: rgba(255,255,255,0.74); position: sticky; top: 0; z-index: 2; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; transition: 140ms ease; }
+    tbody tr:hover { background: rgba(15,118,110,0.07); }
+
+    .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 9px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+    .badge.running, .badge.pending { background: rgba(29,78,216,0.1); color: var(--blue); }
+    .badge.success { background: rgba(21,128,61,0.1); color: var(--green); }
+    .badge.failed { background: rgba(180,35,24,0.1); color: var(--red); }
+    .badge.ended { background: rgba(71,85,105,0.12); color: #475569; }
+
+    .progress {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(20,32,25,0.09);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--brand), #c18b2e); transition: width 220ms ease; }
+
+    .detail-list { display: grid; gap: 9px; max-height: 360px; overflow: auto; padding-right: 2px; }
+    .detail-item { display: flex; justify-content: space-between; gap: 12px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,0.66); }
+    .detail-item small { color: var(--muted); line-height: 1.5; }
+
+    .task-summary {
+      display: grid;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255,255,255,0.58);
+    }
+
+    .config-grid { display: grid; grid-template-columns: 230px minmax(0, 1fr) 92px; gap: 10px; align-items: center; }
+    .config-grid > div { padding: 6px 0; }
+    .config-key { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    .logs {
+      height: 520px;
+      overflow: auto;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #132019, #0f1712);
+      color: #dbf5e5;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    .muted { color: var(--muted); }
+    .mono { font-family: var(--mono); }
+    .spaced { margin-top: 16px; }
+    .mini { font-size: 12px; }
+
+    .empty {
+      border: 1px dashed var(--line-strong);
+      border-radius: 18px;
+      padding: 22px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.42);
+      text-align: center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    @media (max-width: 1180px) {
+      .stats, .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-content, .two, .three { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 920px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar { flex-direction: column; }
+      .top-actions { justify-content: flex-start; }
+    }
+
+    @media (max-width: 560px) {
+      .main, .sidebar { padding: 16px; }
+      .form-row, .config-grid, .stats, .hero-kpis { grid-template-columns: 1fr; }
+      .nav { grid-template-columns: 1fr; }
+      table { min-width: 660px; }
+      .hero { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">安</div>
+        <div>
+          <h1>施工安全控制台</h1>
+          <p>查证 · 照片识别 · 飞书监听</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="模块导航">
+        <button class="active" data-view="overview">总览驾驶舱</button>
+        <button data-view="certificate">证书查证</button>
+        <button data-view="photoAi">照片识别</button>
+        <button data-view="listener">群消息监听</button>
+        <button data-view="history">历史与日志</button>
+        <button data-view="config">配置管理</button>
+      </nav>
+      <div class="side-card">
+        <div class="label">服务地址</div>
+        <div class="value" id="serviceAddress">--</div>
+      </div>
+      <div class="side-card">
+        <div class="label">配置文件</div>
+        <div class="value" id="configPath">--</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">本地运维控制台</div>
+          <h2 id="viewTitle">总览驾驶舱</h2>
+          <p id="viewSubtitle">查看服务状态、任务进展和最近结果。</p>
+        </div>
+        <div class="top-actions">
+          <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">连接中</span></div>
+          <button class="btn secondary" type="button" onclick="refreshAll()">刷新</button>
+        </div>
+      </header>
+
+      <section class="view active" id="overview">
+        <div class="hero">
+          <div class="hero-content">
+            <div>
+              <div class="eyebrow" style="color:rgba(255,255,255,.72)">施工安全自动化</div>
+              <h3>把查证、照片识别和群消息触发放到一个工作台。</h3>
+              <p>任务按模块独立展示，进度细到人员和图片。用于本机运行、现场排查和配置维护。</p>
+            </div>
+            <div class="hero-kpis">
+              <div class="hero-kpi"><div class="num" id="heroRunning">0</div><div class="txt">运行中</div></div>
+              <div class="hero-kpi"><div class="num" id="heroSuccess">0</div><div class="txt">成功任务</div></div>
+              <div class="hero-kpi"><div class="num" id="heroFailed">0</div><div class="txt">失败任务</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid stats">
+          <div class="card metric"><div class="label">任务总数</div><div class="value" id="statTotal">0</div><div class="hint">历史持久化记录</div></div>
+          <div class="card metric"><div class="label">运行中</div><div class="value" id="statRunning">0</div><div class="hint">正在处理的记录</div></div>
+          <div class="card metric"><div class="label">成功</div><div class="value" id="statSuccess">0</div><div class="hint">完成回填或处理</div></div>
+          <div class="card metric"><div class="label">失败</div><div class="value" id="statFailed">0</div><div class="hint">需要排查的任务</div></div>
+        </div>
+        <div class="grid two spaced">
+          <div class="card">
+            <h3>系统状态</h3>
+            <div class="task-summary" id="systemStatusText">正在读取状态...</div>
+          </div>
+          <div class="card">
+            <h3>队列状态</h3>
+            <div class="task-summary" id="queueStatusText">正在读取队列...</div>
+          </div>
+        </div>
+        <div class="card spaced">
+          <h3>最近任务</h3>
+          <div class="table-wrap"><table><thead><tr><th>时间</th><th>模块</th><th>记录编号</th><th>状态</th><th>进度</th><th>当前步骤</th></tr></thead><tbody id="recentTasksBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" id="certificate">
+        <div class="grid two">
+          <div class="card">
+            <h3>手动触发特种作业查证</h3>
+            <p class="muted">输入卡片标题后面的记录编号，系统会读取施工单附件、解析表格文件、查询证书并回填。</p>
+            <div class="form-row">
+              <div class="field"><label for="certificateRecordId">记录编号</label><input id="certificateRecordId" placeholder="请输入记录编号"></div>
+              <button class="btn" id="certificateTriggerBtn">启动查证</button>
+            </div>
+            <p class="muted mini" id="certificateTriggerResult"></p>
+          </div>
+          <div class="card">
+            <h3>任务详情</h3>
+            <div id="certificateTaskDetail" class="empty">选择或启动一个证书任务后查看详情。</div>
+          </div>
+        </div>
+        <div class="card spaced"><h3>人员级进度</h3><div class="detail-list" id="certificateDetails"></div></div>
+      </section>
+
+      <section class="view" id="photoAi">
+        <div class="grid two">
+          <div class="card">
+            <h3>手动触发照片智能识别</h3>
+            <p class="muted">根据过程反馈字段自动判断识别施工过程照片或施工收尾照片，并把融合结果回填到多维表。</p>
+            <div class="form-row">
+              <div class="field"><label for="photoRecordId">记录编号</label><input id="photoRecordId" placeholder="请输入记录编号"></div>
+              <button class="btn" id="photoTriggerBtn">启动识别</button>
+            </div>
+            <p class="muted mini" id="photoTriggerResult"></p>
+          </div>
+          <div class="card">
+            <h3>任务详情</h3>
+            <div id="photoTaskDetail" class="empty">选择或启动一个照片识别任务后查看详情。</div>
+          </div>
+        </div>
+        <div class="card spaced"><h3>图片级进度</h3><div class="detail-list" id="photoDetails"></div></div>
+      </section>
+
+      <section class="view" id="listener">
+        <div class="grid two">
+          <div class="card"><h3>监听配置</h3><div class="task-summary" id="listenerInfo">正在读取...</div></div>
+          <div class="card"><h3>触发规则</h3><p>群卡片标题包含 <b>特种作业查证</b> 时进入证书查证；标题包含照片识别业务关键字时进入照片智能识别。两类任务按模块独立去重。</p></div>
+        </div>
+      </section>
+
+      <section class="view" id="history">
+        <div class="card">
+          <h3>任务历史</h3>
+          <div class="table-wrap"><table><thead><tr><th>任务编号</th><th>来源</th><th>模块</th><th>记录编号</th><th>状态</th><th>更新时间</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+        </div>
+        <div class="card spaced">
+          <h3>运行日志</h3>
+          <label><input type="checkbox" id="autoScrollLogs" checked style="width:auto;min-height:auto;"> 自动滚动到底部</label>
+          <div class="logs spaced" id="logsBox">正在加载日志...</div>
+        </div>
+      </section>
+
+      <section class="view" id="config">
+        <div class="card">
+          <h3>配置管理</h3>
+          <p class="muted">敏感字段默认脱敏显示。保存后会写入项目配置文件，并同步到当前进程；监听器、端口等配置可能需要重启服务后完全生效。</p>
+          <div class="config-grid spaced" id="configGrid"></div>
+          <button class="btn spaced" id="saveConfigBtn">保存配置</button>
+          <p class="muted mini" id="configResult"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const titles = {
+      overview: ['总览驾驶舱', '查看服务状态、任务进展和最近结果。'],
+      certificate: ['证书查证', '手动触发记录查证，并查看人员级进展。'],
+      photoAi: ['照片识别', '手动触发过程/收尾照片识别，并查看图片级进展。'],
+      listener: ['群消息监听', '查看飞书群监听状态和触发规则。'],
+      history: ['历史与日志', '查看历史任务和运行日志。'],
+      config: ['配置管理', '编辑本地 .env 配置。']
+    };
+
+    const state = { tasks: [], selectedCertificateTask: null, selectedPhotoTask: null };
+
+    function $(id) { return document.getElementById(id); }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
+      if (!response.ok) {
+        let detail = response.statusText;
+        try { detail = (await response.json()).detail || detail; } catch (_) {}
+        throw new Error(detail);
+      }
+      return response.json();
+    }
+
+    const statusTextMap = {
+      pending: '排队中',
+      running: '处理中',
+      success: '成功',
+      failed: '失败',
+      ended: '已结束',
+      accepted: '已提交',
+      duplicate_ignored: '重复跳过',
+      fail_id: '身份信息异常',
+      fail_no_data: '未查询到证件',
+      fail_other: '查询失败',
+      debug: '调试',
+      info: '信息',
+      warning: '警告',
+      error: '错误',
+      critical: '严重'
+    };
+
+    function statusLabel(status) {
+      const key = String(status || 'pending').trim();
+      return statusTextMap[key] || key || '未知状态';
+    }
+
+    function statusClass(status) {
+      const key = String(status || 'pending').trim();
+      if (key === 'success') return 'success';
+      if (key === 'failed' || key.startsWith('fail_')) return 'failed';
+      if (key === 'ended') return 'ended';
+      if (key === 'running' || key === 'pending' || key === 'accepted') return 'running';
+      return 'pending';
+    }
+
+    function statusBadge(status) {
+      return `<span class="badge ${statusClass(status)}">${statusLabel(status)}</span>`;
+    }
+
+    function workflowName(workflow) {
+      return workflow === 'photo_ai' ? '照片识别' : workflow === 'certificate' ? '证书查证' : workflow;
+    }
+
+    function sourceName(source) {
+      const sourceMap = {
+        ui: '页面触发',
+        api: '接口触发',
+        message: '群消息',
+        feishu: '飞书触发',
+        config: '配置变更'
+      };
+      const key = String(source || '').trim();
+      return sourceMap[key] || key || '-';
+    }
+
+    function progressText(task) {
+      const total = Number(task.progress_total || 0);
+      const current = Number(task.progress_current || 0);
+      return total ? `${current}/${total}` : '-';
+    }
+
+    function progressPercent(task) {
+      const total = Number(task.progress_total || 0);
+      if (!total) return ['success', 'failed', 'ended'].includes(task.status) ? 100 : 0;
+      return Math.max(0, Math.min(100, Math.round(Number(task.progress_current || 0) * 100 / total)));
+    }
+
+    function renderTaskRows(tasks, targetId) {
+      const body = $(targetId);
+      if (!tasks.length) {
+        body.innerHTML = '<tr><td colspan="6"><div class="empty">暂无任务</div></td></tr>';
+        return;
+      }
+      body.innerHTML = tasks.map(task => `
+        <tr data-task-id="${task.task_id}">
+          <td>${task.updated_at || task.started_at || '-'}</td>
+          <td>${workflowName(task.workflow)}</td>
+          <td class="mono">${task.record_id}</td>
+          <td>${statusBadge(task.status)}</td>
+          <td>${progressText(task)}</td>
+          <td>${task.current_step || '-'}</td>
+        </tr>`).join('');
+      body.querySelectorAll('tr[data-task-id]').forEach(row => row.addEventListener('click', () => selectTask(row.dataset.taskId)));
+    }
+
+    function renderHistory(tasks) {
+      const body = $('historyBody');
+      if (!tasks.length) {
+        body.innerHTML = '<tr><td colspan="6"><div class="empty">暂无历史</div></td></tr>';
+        return;
+      }
+      body.innerHTML = tasks.map(task => `
+        <tr data-task-id="${task.task_id}">
+          <td class="mono">${task.task_id.slice(0, 10)}</td>
+          <td>${sourceName(task.source)}</td>
+          <td>${workflowName(task.workflow)}</td>
+          <td class="mono">${task.record_id}</td>
+          <td>${statusBadge(task.status)}</td>
+          <td>${task.updated_at || '-'}</td>
+        </tr>`).join('');
+      body.querySelectorAll('tr[data-task-id]').forEach(row => row.addEventListener('click', () => selectTask(row.dataset.taskId)));
+    }
+
+    function taskDetailHtml(task) {
+      if (!task) return '<div class="empty">暂无任务详情</div>';
+      const percent = progressPercent(task);
+      return `
+        <div class="task-summary">
+          <div><b>${workflowName(task.workflow)}</b> <span class="mono">${task.record_id}</span></div>
+          <div>${statusBadge(task.status)} <span class="muted">${task.current_step || ''}</span></div>
+          <div class="progress"><div class="bar" style="width:${percent}%"></div></div>
+          <div class="muted mini">进度：${progressText(task)}，来源：${sourceName(task.source)}，开始：${task.started_at || '-'}</div>
+          ${task.error ? `<div style="color:var(--red)">${task.error}</div>` : ''}
+          <pre class="mono mini" style="white-space:pre-wrap;color:var(--muted);margin:0">${JSON.stringify(task.summary || {}, null, 2)}</pre>
+        </div>`;
+    }
+
+    function detailItemsHtml(task) {
+      if (!task || !task.details || !task.details.length) return '<div class="empty">暂无明细</div>';
+      return task.details.slice().reverse().map(item => `
+        <div class="detail-item">
+          <div><b>${item.label || '-'}</b><br><small>${item.message || ''}</small></div>
+          <div>${statusBadge(item.status)}</div>
+        </div>`).join('');
+    }
+
+    async function selectTask(taskId) {
+      const task = await api(`/api/ui/tasks/${encodeURIComponent(taskId)}`);
+      if (task.workflow === 'photo_ai') {
+        state.selectedPhotoTask = task.task_id;
+        $('photoTaskDetail').innerHTML = taskDetailHtml(task);
+        $('photoDetails').innerHTML = detailItemsHtml(task);
+        switchView('photoAi');
+      } else {
+        state.selectedCertificateTask = task.task_id;
+        $('certificateTaskDetail').innerHTML = taskDetailHtml(task);
+        $('certificateDetails').innerHTML = detailItemsHtml(task);
+        switchView('certificate');
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const data = await api('/api/ui/status');
+        $('statusDot').className = 'dot';
+        $('statusText').textContent = '服务在线';
+        $('serviceAddress').textContent = `${location.protocol}//${location.host}`;
+        $('configPath').textContent = data.config_path || '-';
+        $('statTotal').textContent = data.tasks.total || 0;
+        $('statRunning').textContent = data.tasks.running || 0;
+        $('statSuccess').textContent = data.tasks.success || 0;
+        $('statFailed').textContent = data.tasks.failed || 0;
+        $('heroRunning').textContent = data.tasks.running || 0;
+        $('heroSuccess').textContent = data.tasks.success || 0;
+        $('heroFailed').textContent = data.tasks.failed || 0;
+        $('systemStatusText').innerHTML = `启动时间：${data.service.started_at}<br>服务端口：${data.service.port}<br>飞书配置：${data.listener.configured ? '已配置' : '未配置'}<br>监听客户端：${data.listener.active_client ? '已初始化' : '未初始化'}`;
+        $('queueStatusText').innerHTML = `执行中：${data.queue.active_request_id || '无'}<br>等待数：${data.queue.waiting_count || 0}<br>队列上限：${data.queue.max_queue_size}<br>超时：${data.queue.queue_timeout_seconds} 秒`;
+        $('listenerInfo').innerHTML = `监听配置：${data.listener.configured ? '已配置' : '未配置'}<br>监听群：${(data.listener.watched_groups || []).join('，') || '未限制/未填写'}<br>客户端：${data.listener.active_client ? '已初始化' : '等待触发或启动'}`;
+      } catch (error) {
+        $('statusDot').className = 'dot bad';
+        $('statusText').textContent = '连接失败';
+      }
+    }
+
+    async function refreshTasks() {
+      const tasks = await api('/api/ui/tasks?limit=80');
+      state.tasks = tasks;
+      renderTaskRows(tasks.slice(0, 8), 'recentTasksBody');
+      renderHistory(tasks);
+
+      const cert = state.selectedCertificateTask ? tasks.find(t => t.task_id === state.selectedCertificateTask) : tasks.find(t => t.workflow === 'certificate');
+      if (cert) {
+        $('certificateTaskDetail').innerHTML = taskDetailHtml(cert);
+        $('certificateDetails').innerHTML = detailItemsHtml(cert);
+      }
+      const photo = state.selectedPhotoTask ? tasks.find(t => t.task_id === state.selectedPhotoTask) : tasks.find(t => t.workflow === 'photo_ai');
+      if (photo) {
+        $('photoTaskDetail').innerHTML = taskDetailHtml(photo);
+        $('photoDetails').innerHTML = detailItemsHtml(photo);
+      }
+    }
+
+    async function refreshLogs() {
+      const logs = await api('/api/ui/logs?limit=300');
+      const box = $('logsBox');
+      box.textContent = logs.map(item => `[${item.time}] ${statusLabel(item.level)} ${item.source}: ${item.message}`).join('\n') || '暂无警告或错误日志';
+      if ($('autoScrollLogs').checked) box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadConfig() {
+      const data = await api('/api/ui/config');
+      const grid = $('configGrid');
+      grid.innerHTML = data.items.map(item => `
+        <div class="config-key">${item.key}</div>
+        <div><input data-config-key="${item.key}" value="${String(item.value || '').replace(/"/g, '&quot;')}" ${item.sensitive ? 'autocomplete="off"' : ''}></div>
+        <div>${item.restart_required ? '<span class="badge pending">需重启</span>' : '<span class="badge success">即时</span>'}</div>
+      `).join('');
+    }
+
+    async function saveConfig() {
+      const values = {};
+      document.querySelectorAll('[data-config-key]').forEach(input => values[input.dataset.configKey] = input.value);
+      const result = await api('/api/ui/config', { method: 'PUT', body: JSON.stringify({ values }) });
+      $('configResult').textContent = result.message;
+      await loadConfig();
+    }
+
+    async function trigger(endpoint, inputId, resultId, buttonId) {
+      const btn = $(buttonId);
+      const recordId = $(inputId).value.trim();
+      if (!recordId) { $(resultId).textContent = '请填写记录编号'; return; }
+      btn.disabled = true;
+      try {
+        const result = await api(endpoint, { method: 'POST', body: JSON.stringify({ record_id: recordId }) });
+        $(resultId).textContent = result.status === 'accepted' ? `已提交任务：${result.task_id}` : (result.message || '请求已处理');
+        await refreshTasks();
+      } catch (error) {
+        $(resultId).textContent = `触发失败：${error.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === viewId));
+      document.querySelectorAll('.nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewId));
+      $('viewTitle').textContent = titles[viewId][0];
+      $('viewSubtitle').textContent = titles[viewId][1];
+    }
+
+    async function refreshAll() {
+      await Promise.allSettled([refreshStatus(), refreshTasks(), refreshLogs(), loadConfig()]);
+    }
+
+    document.querySelectorAll('.nav button').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+    $('certificateTriggerBtn').addEventListener('click', () => trigger('/api/ui/certificate/trigger', 'certificateRecordId', 'certificateTriggerResult', 'certificateTriggerBtn'));
+    $('photoTriggerBtn').addEventListener('click', () => trigger('/api/ui/photo-ai/trigger', 'photoRecordId', 'photoTriggerResult', 'photoTriggerBtn'));
+    $('saveConfigBtn').addEventListener('click', saveConfig);
+
+    async function boot() {
+      await refreshAll();
+      setInterval(refreshStatus, 3000);
+      setInterval(() => refreshTasks().catch(() => {}), 1000);
+      setInterval(() => refreshLogs().catch(() => {}), 1500);
+    }
+    boot();
+  </script>
+</body>
+</html>
